@@ -109,7 +109,12 @@ log "从 small-package 安装所需插件及依赖"
     luci-app-oaf open-app-filter oaf \
     luci-app-wrtbwmon \
     luci-app-ssr-plus luci-app-passwall \
-    luci-app-autoupdate autoupdate >/dev/null
+    luci-app-autoupdate autoupdate \
+    luci-app-openclash >/dev/null
+
+# OpenClash 本体在 small-package 中（v0.48.002），依赖 dnsmasq-full / ruby /
+# ruby-yaml / kmod-tun / unzip 等，均由本源码树或官方 feed 提供（feeds install
+# 会递归安装）；其 Lua 前端依赖 luci-compat，官方 luci feed 已全量安装。
 
 # Lucky 用官方源 gdy666/luci-app-lucky（兼容 25.12 apk，核心程序按架构下载
 # 预编译包，不依赖老式 Lua 编译）。luci-i18n-lucky-zh-cn 由该 Makefile 内的
