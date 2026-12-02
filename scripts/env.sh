@@ -4,7 +4,8 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_CONF="${REPO_ROOT}/.config"
+# 默认用 MT798X 的 .config；X86 构建通过 BUILD_CONF=.config.x86 切换
+BUILD_CONF="${BUILD_CONF:-${REPO_ROOT}/.config}"
 
 [[ -f "$BUILD_CONF" ]] || { printf '[FAIL] 找不到配置文件：%s\n' "$BUILD_CONF" >&2; exit 1; }
 # shellcheck disable=SC1090
@@ -13,8 +14,9 @@ source "$BUILD_CONF"
 # 运行期路径 / 目标目录约定（非用户配置，一般无需改动）
 SOURCE_DIR="${SOURCE_DIR:-${REPO_ROOT}/source}"
 PATCH_DIR="${REPO_ROOT}/patches"
-FIRMWARE_DIR="${REPO_ROOT}/firmware"
-TARGET_DIR="bin/targets/mediatek/filogic"
+FIRMWARE_DIR="${FIRMWARE_DIR:-${REPO_ROOT}/firmware}"
+# 产物目录随目标平台变化；X86 构建通过 TARGET_DIR=bin/targets/x86/64 覆盖
+TARGET_DIR="${TARGET_DIR:-bin/targets/mediatek/filogic}"
 
 C_RED='\033[0;31m'
 C_GREEN='\033[0;32m'

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# =============================================================================
+# X86 固件构建配置（与 MT798X 的 .config 完全独立）
+# -----------------------------------------------------------------------------
+# 源码使用上游 OpenWrt 官方 openwrt-25.12 分支；插件优先取官方 feed，
+# 官方缺失的再从 smallpackage / lucky / harbor 三个源补齐。
+# 语法与 .config 一致：纯 bash，由 scripts/env.sh 通过 BUILD_CONF 指定引入。
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1) 源码（上游官方分支，而非 MTK 定制源码）
+# -----------------------------------------------------------------------------
+SOURCE_REPO="${SOURCE_REPO:-https://github.com/openwrt/openwrt.git}"
+# X86 使用分支而非 tag；prepare-x86.sh 用 --branch 克隆
+SOURCE_TAG="${SOURCE_TAG:-openwrt-25.12}"
+SOURCE_IS_BRANCH=1
+
+# -----------------------------------------------------------------------------
+# 2) 自定义 feed 源（官方 5 个 feed 由源码自带 feeds.conf.default 提供）
+# -----------------------------------------------------------------------------
+CUSTOM_FEEDS=(
+    "smallpackage|https://github.com/kenzok8/small-package.git^main"
+    "lucky|https://github.com/gdy666/luci-app-lucky.git^main"
+    "harbor|https://github.com/whzhni1/luci-app-harbor-file-pro.git^main"
+)
+
+# -----------------------------------------------------------------------------
+# 3) 目标设备（X86/64 只有一个通用设备 generic）
+#    元素格式：key|Kconfig目标符号|说明|架构
+# -----------------------------------------------------------------------------
+DEVICES=(
+    "x86-64|CONFIG_TARGET_DEVICE_x86_64_DEVICE_generic|通用 x86_64|x86_64"
+)
+
+# -----------------------------------------------------------------------------
+# 4) 必装插件
+#    官方 feed：luci-app-ttyd / luci-app-upnp / luci-app-watchcat
+#    smallpackage：其余全部（eqos-mtk 平替为 luci-app-eqos）
+#    lucky 源：lucky 核心包
+#    harbor 源：harbor-file-pro
+#    注意：中文语言包由 CONFIG_LUCI_LANG_zh_Hans=y 统一生成，不作为独立插件校验。
+# -----------------------------------------------------------------------------
+PLUGINS=(
+    luci-app-ttyd
+    luci-app-upnp
+    luci-app-watchcat
+    luci-app-eqos
+    luci-app-store
+    luci-app-diskman
+    luci-theme-argon
+    luci-app-oaf
+    luci-app-lucky
+    luci-app-wrtbwmon
+    luci-app-ssr-plus
+    luci-app-passwall
+    luci-app-autoupdate
+    luci-app-harbor-file-pro
+    luci-app-openclash
+)
+
+# -----------------------------------------------------------------------------
+# 5) 公共编译配置
+# -----------------------------------------------------------------------------
+COMMON_CONFIG=$(cat <<'COMMON_CONFIG_EOF'
+# ---- X86/64 目标与镜像大小 ----
+CONFIG_TARGET_x86=y
+CONFIG_TARGET_x86_64=y
+CONFIG_TARGET_DEVICE_x86_64_DEVICE_generic=y
+CONFIG_TARGET_ROOTFS_PARTSIZE=1024
+CONFIG_TARGET_KERNEL_PARTSIZE=32
+
+# ---- 构建框架 ----
+CONFIG_DEVEL=y
+CONFIG_INCLUDE_CONFIG=y
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_PER_DEVICE_ROOTFS=y
+CONFIG_BUSYBOX_CUSTOM=y
+CONFIG_CCACHE=y
+
+# ---- 基础系统 ----
+CONFIG_PACKAGE_ca-certificates=y
+CONFIG_PACKAGE_ethtool=y
+CONFIG_PACKAGE_htop=y
+CONFIG_PACKAGE_nano=y
+CONFIG_PACKAGE_tcpdump=y
+CONFIG_PACKAGE_openssh-sftp-server=y
+CONFIG_PACKAGE_dnsmasq-full=y
+# CONFIG_PACKAGE_dnsmasq is not set
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-app-firewall=y
+CONFIG_LUCI_LANG_zh_Hans=y
+CONFIG_PACKAGE_blockd=y
+CONFIG_PACKAGE_automount=y
+CONFIG_PACKAGE_bash=y
+CONFIG_PACKAGE_zram-swap=y
+COMMON_CONFIG_EOF
+)
