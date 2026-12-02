@@ -39,6 +39,19 @@ done < <(read_custom_feeds)
 log "更新 feeds"
 ./scripts/feeds update -a
 
+# v2ray-plugin 5.57.0 的 go.mod 要求 Go >= 1.26.11（其依赖 v2ray-core
+# v5.57.0 甚至声明 toolchain go1.27.4），而本源码树自带 Go 1.26.9 且
+# GOTOOLCHAIN=local，编译会在 "Finding targets" 阶段直接失败。
+# 固定到兼容的 5.49.0（go 1.25.5 / toolchain go1.26.1），哈希为其官方 tarball。
+V2RAYPLUGIN_MK="feeds/smallpackage/v2ray-plugin/Makefile"
+if [[ -f "$V2RAYPLUGIN_MK" ]]; then
+    sed -i \
+        -e 's/^PKG_VERSION:=.*/PKG_VERSION:=5.49.0/' \
+        -e 's/^PKG_HASH:=.*/PKG_HASH:=7a634a79d9715a899d52366949e09443376715ec86f76cbcfc8b6fb3af0cef53/' \
+        "$V2RAYPLUGIN_MK"
+    log "已将 v2ray-plugin 固定到 5.49.0（兼容源码树自带 Go 1.26.9）"
+fi
+
 # small-package 提供维护版 luci-app-diskman；移除官方同名包避免重复定义。
 if [[ -d feeds/luci/applications/luci-app-diskman ]]; then
     rm -rf feeds/luci/applications/luci-app-diskman

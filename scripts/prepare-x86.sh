@@ -45,6 +45,17 @@ done < <(read_custom_feeds)
 log "更新 feeds"
 ./scripts/feeds update -a
 
+# v2ray-plugin 5.57.0 要求 Go >= 1.26.11，而 OpenWrt 25.12 源码树自带
+# Go 1.26.9 且 GOTOOLCHAIN=local，会直接编译失败。固定到兼容的 5.49.0。
+V2RAYPLUGIN_MK="feeds/smallpackage/v2ray-plugin/Makefile"
+if [[ -f "$V2RAYPLUGIN_MK" ]]; then
+    sed -i \
+        -e 's/^PKG_VERSION:=.*/PKG_VERSION:=5.49.0/' \
+        -e 's/^PKG_HASH:=.*/PKG_HASH:=7a634a79d9715a899d52366949e09443376715ec86f76cbcfc8b6fb3af0cef53/' \
+        "$V2RAYPLUGIN_MK"
+    log "已将 v2ray-plugin 固定到 5.49.0（兼容源码树自带 Go 1.26.9）"
+fi
+
 # 官方 luci feed 的 luci-app-weechat 与 packages feed 的 weechat 包存在
 # Kconfig 循环依赖，本固件不需要，直接移除。
 if [[ -d feeds/luci/applications/luci-app-weechat ]]; then
