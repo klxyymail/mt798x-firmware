@@ -71,7 +71,7 @@ jobs:
           LAN_IP: ${{ inputs.ip || '192.168.6.1' }}
           AUTHOR: ${{ inputs.author || 'klxyy' }}
           CUSTOM_PLUGINS: ${{ inputs.custom_plugins || '' }}
-        run: ./scripts/prepare-x86.sh
+        run: bash ./scripts/prepare-x86.sh
 
       - name: 记录源码版本
         id: src
@@ -122,7 +122,7 @@ jobs:
         env:
           CUSTOM_PLUGINS: ${{ inputs.custom_plugins || '' }}
         run: |
-          ./scripts/build-x86.sh --skip-prepare \
+          bash ./scripts/build-x86.sh --skip-prepare \
             --ip "${{ inputs.ip || '192.168.6.1' }}" \
             --author "${{ inputs.author || 'klxyy' }}" \
             --jobs "${{ inputs.jobs || '4' }}"
