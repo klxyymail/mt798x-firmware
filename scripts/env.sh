@@ -6,6 +6,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # 默认用 MT798X 的 .config；X86 构建通过 BUILD_CONF=.config.x86 切换
 BUILD_CONF="${BUILD_CONF:-${REPO_ROOT}/.config}"
+# 允许从任意工作目录（例如源码目录）执行脚本：相对路径一律相对仓库根目录解析
+if [[ "$BUILD_CONF" != /* ]]; then
+    BUILD_CONF="${REPO_ROOT}/${BUILD_CONF}"
+fi
 
 [[ -f "$BUILD_CONF" ]] || { printf '[FAIL] 找不到配置文件：%s\n' "$BUILD_CONF" >&2; exit 1; }
 # shellcheck disable=SC1090

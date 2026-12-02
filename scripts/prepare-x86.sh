@@ -108,6 +108,18 @@ log "从 lucky 源安装 lucky 核心包与界面包"
 log "从 harbor 源安装 harbor-file-pro"
 ./scripts/feeds install -p harbor luci-app-harbor-file-pro >/dev/null
 
+# 官方 openwrt-25.12 packages feed 的这几个包当前存在 Kconfig 自引用
+# （Package/xxx 的 DEPENDS 引用自身 Config.in 里的符号），会让 make defconfig
+# 报 "recursive dependency detected" 并中止。它们都不是本固件所需依赖，
+# 直接从 package/feeds 中移除对应链接即可绕开（不改动上游源码内容）。
+for pkg in dnsdist dnsdist-full knot-resolver openappid snort3; do
+    link="package/feeds/packages/$pkg"
+    if [[ -L "$link" ]]; then
+        rm -f "$link"
+        log "已移除存在 Kconfig 循环依赖的官方包链接：$pkg"
+    fi
+done
+
 if [[ -n "${CUSTOM_PLUGINS:-}" ]]; then
     log "安装运行时自定义插件：${CUSTOM_PLUGINS}"
     while IFS= read -r pkg; do

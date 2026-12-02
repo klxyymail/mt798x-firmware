@@ -42,7 +42,8 @@ while (( $# > 0 )); do
 done
 
 valid_ip "$LAN_IP" || die "非法 LAN 地址：$LAN_IP"
-export SOURCE_DIR SOURCE_TAG LAN_IP AUTHOR JOBS
+# 子进程（prepare-x86.sh / verify-x86.sh）需要同样的构建配置与路径
+export BUILD_CONF SOURCE_DIR SOURCE_TAG FIRMWARE_DIR TARGET_DIR LAN_IP AUTHOR JOBS
 
 log "目标平台：x86/64（generic）"
 log "源码版本：$SOURCE_TAG"
