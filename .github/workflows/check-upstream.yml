@@ -1,0 +1,82 @@
+name: 检查上游源码更新并自动重建
+
+on:
+  schedule:
+    # GitHub 的 cron 使用 UTC；02:00 UTC 对应北京时间 10:00
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check:
+    name: 对比上游源码版本
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v5
+
+      - name: 读取已记录的上游版本
+        id: recorded
+        run: echo "sha=$(tr -d '[:space:]' < .source-sha)" >> "$GITHUB_OUTPUT"
+
+      - name: 查询上游最新版本
+        id: upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sha=$(gh api repos/shiyu1314/openwrt-source/git/ref/tags/v25.12.6 --jq '.object.sha')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "上游 v25.12.6 当前指向 $sha"
+
+      - name: 判断是否需要重建
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLD: ${{ steps.recorded.outputs.sha }}
+          NEW: ${{ steps.upstream.outputs.sha }}
+        run: |
+          if [ "$OLD" = "$NEW" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "上游版本未变化，本次跳过构建"
+            exit 0
+          fi
+          active=$(gh api "repos/${{ github.repository }}/actions/workflows/op.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status=="in_progress" or .status=="queued")] | length')
+          if [ "$active" -gt 0 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "已有构建正在排队或运行，本次跳过；下次检查会重试"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "检测到上游更新：$OLD -> $NEW"
+
+      # 必须先提交版本记录再派发构建，这样构建任务检出到的是更新后的 .source-sha。
+      - name: 记录新的上游版本
+        if: steps.decide.outputs.changed == 'true'
+        env:
+          NEW: ${{ steps.upstream.outputs.sha }}
+        run: |
+          echo "$NEW" > .source-sha
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .source-sha
+          if git diff --cached --quiet; then
+            echo "版本记录无变化，跳过提交"
+          else
+            git commit -m "chore: 记录上游源码版本 $NEW"
+            git push
+          fi
+
+      - name: 触发固件构建
+        if: steps.decide.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW: ${{ steps.upstream.outputs.sha }}
+        run: |
+          gh api --method POST "repos/${{ github.repository }}/dispatches" \
+            -f event_type=build \
+            -F "client_payload={\"source_sha\":\"$NEW\",\"reason\":\"upstream-update\"}"
+          echo "已派发构建事件，上游版本 $NEW"

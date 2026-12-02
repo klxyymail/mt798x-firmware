@@ -193,7 +193,9 @@ jobs:
   release:
     name: 发布固件到 Release
     needs: [setup, build]
-    if: github.event_name == 'workflow_dispatch' && inputs.release
+    # 自动更新走 repository_dispatch，没有 inputs，因此这里也要放行；
+    # 手动触发时仍尊重 release 输入框的勾选状态。
+    if: github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && inputs.release)
     runs-on: ubuntu-24.04
     steps:
       - name: 下载全部机型固件
