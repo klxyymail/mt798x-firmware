@@ -131,10 +131,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: firmware-x86-64
-          path: |
-            firmware-x86/x86-64/*
-            firmware-x86/SHA256SUMS
-            firmware-x86/BUILD_INFO.txt
+          path: firmware-x86/
           if-no-files-found: error
 
   release:
